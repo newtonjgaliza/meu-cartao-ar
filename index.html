@@ -14,31 +14,34 @@
         font-family: system-ui, -apple-system, sans-serif;
       }
 
+      /* Painel compacto (miniatura interativa) na parte inferior */
       #painel-mapa {
         display: none;
         position: fixed;
-        inset: 16px;
-        max-width: 560px;
-        max-height: 460px;
-        margin: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 16px;
+        height: 240px;
+        max-width: 680px;
+        margin: 0 auto;
         z-index: 30;
         background: #090d0a;
         border: 2px solid #00ff88;
         border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
       }
 
       #fechar-mapa {
         position: absolute;
-        top: 10px;
-        right: 10px;
+        top: 8px;
+        right: 8px;
         z-index: 2;
-        padding: 6px 12px;
+        padding: 4px 10px;
         background: #090d0a;
         color: #00ff88;
         border: 1px solid #00ff88;
-        border-radius: 8px;
+        border-radius: 999px;
         font-weight: 700;
         cursor: pointer;
       }
@@ -51,7 +54,6 @@
     </style>
   </head>
   <body>
-    <!-- Painel modal que abre ao clicar na miniatura do mapa -->
     <div id="painel-mapa">
       <button id="fechar-mapa" type="button" aria-label="Fechar mapa">X</button>
       <iframe
@@ -84,91 +86,67 @@
           crossorigin="anonymous"
         ></video>
         <img id="img-jn" src="./JN.jpeg" crossorigin="anonymous" />
-        <img id="foto-local" src="./foto-local.jpg" crossorigin="anonymous" />
-        <img id="mapa-miniatura" src="./mapa-miniatura.jpg" crossorigin="anonymous" />
+        <img id="foto-local" src="./igreja.webp" crossorigin="anonymous" />
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <a-entity id="alvo-cartao" mindar-image-target="targetIndex: 0">
-        <!-- CENTRO: Foto JN.jpeg sobrescrevendo o cartão -->
-        <!-- Se o cartão for vertical mais alto/baixo, ajuste height -->
+        <!-- CENTRO: Foto JN.jpeg cobrindo o cartão -->
         <a-plane
           src="#img-jn"
-          position="0 0 0.01"
+          position="0 0 0.02"
           width="1.0"
           height="1.65"
-          material="shader: flat"
+          material="shader: flat; side: double"
         ></a-plane>
 
-        <!-- ESQUERDA: Botão "ATIVAR SOM" + Vídeo -->
+        <!-- ESQUERDA: Vídeo + pílula ATIVAR SOM abaixo dele -->
         <a-entity id="coluna-esquerda" position="-1.15 0 0.03">
-          <a-plane
-            id="btn-som-bg"
-            class="clicavel"
-            position="0 0.45 0.01"
-            width="0.62"
-            height="0.18"
-            color="#0c140e"
-            material="shader: flat; opacity: 0.95"
-          ></a-plane>
-          <a-text
-            id="btn-som-txt"
-            class="clicavel"
-            value="ATIVAR SOM"
-            align="center"
-            position="0 0.45 0.03"
-            color="#00ff88"
-            width="1.6"
-          ></a-text>
-
           <a-video
             id="plano-video"
             src="#meu-video"
-            position="0 0 0"
+            position="0 0.14 0"
             width="1.0"
             height="0.5625"
           ></a-video>
+
+          <a-plane
+            id="pilula-som"
+            class="clicavel"
+            position="0 -0.32 0.02"
+            width="0.56"
+            height="0.16"
+            material="shader: flat; transparent: true; alphaTest: 0.1"
+          ></a-plane>
         </a-entity>
 
-        <!-- DIREITA: Botão rotas + Foto + Miniatura do mapa -->
+        <!-- DIREITA: Foto igreja.webp + pílulas VER LOCALIZAÇÃO e VER MAPA -->
         <a-entity id="coluna-direita" position="1.15 0 0.03">
-          <!-- Botão: clique para ver rotas -->
           <a-plane
-            class="clicavel acao-rota"
-            position="0 0.68 0.01"
-            width="0.98"
-            height="0.2"
-            color="#0c140e"
-            material="shader: flat; opacity: 0.95"
-          ></a-plane>
-          <a-text
-            class="clicavel acao-rota"
-            value="CLIQUE PARA VER ROTAS"
-            align="center"
-            position="0 0.68 0.03"
-            color="#00ff88"
-            width="1.35"
-          ></a-text>
-
-          <!-- Foto do local -->
-          <a-plane
-            class="clicavel acao-rota"
             src="#foto-local"
-            position="0 0.16 0"
-            width="0.98"
-            height="0.64"
+            position="0 0.18 0"
+            width="1.0"
+            height="0.72"
             material="shader: flat"
           ></a-plane>
 
-          <!-- Miniatura do mapa (abre o iframe ao clicar) -->
           <a-plane
-            class="clicavel acao-mapa"
-            src="#mapa-miniatura"
-            position="0 -0.52 0"
-            width="0.98"
-            height="0.58"
-            material="shader: flat"
+            id="pilula-rota"
+            class="clicavel"
+            position="-0.27 -0.33 0.02"
+            width="0.52"
+            height="0.16"
+            material="shader: flat; transparent: true; alphaTest: 0.1"
+          ></a-plane>
+
+          <a-plane
+            id="pilula-mapa"
+            class="clicavel"
+            position="0.27 -0.33 0.02"
+            width="0.46"
+            height="0.16"
+            material="shader: flat; transparent: true; alphaTest: 0.1"
           ></a-plane>
         </a-entity>
       </a-entity>
@@ -179,25 +157,70 @@
 
       const alvo = document.querySelector('#alvo-cartao');
       const video = document.querySelector('#meu-video');
-      const btnSomBg = document.querySelector('#btn-som-bg');
-      const btnSomTxt = document.querySelector('#btn-som-txt');
+      const pilulaSom = document.querySelector('#pilula-som');
+      const pilulaRota = document.querySelector('#pilula-rota');
+      const pilulaMapa = document.querySelector('#pilula-mapa');
       const painelMapa = document.querySelector('#painel-mapa');
       const frameMapa = document.querySelector('#frame-mapa');
       const fecharMapa = document.querySelector('#fechar-mapa');
 
+      function criarTexturaPilula(texto, ativa = false) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 148;
+        const ctx = canvas.getContext('2d');
+
+        const r = canvas.height / 2;
+        ctx.beginPath();
+        ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, r);
+        ctx.fillStyle = ativa ? '#00ff88' : '#0c140e';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#00ff88';
+        ctx.stroke();
+
+        ctx.fillStyle = ativa ? '#090d0a' : '#00ff88';
+        ctx.font = '700 40px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(texto, canvas.width / 2, canvas.height / 2 + 2);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function aplicarTextura(el, texto, ativa = false) {
+        const aplicar = () => {
+          el.setAttribute('material', {
+            src: criarTexturaPilula(texto, ativa),
+            shader: 'flat',
+            transparent: true,
+            alphaTest: 0.1
+          });
+        };
+        if (el.hasLoaded) aplicar();
+        else el.addEventListener('loaded', aplicar, { once: true });
+      }
+
+      aplicarTextura(pilulaSom, 'ATIVAR SOM', false);
+      aplicarTextura(pilulaRota, 'VER LOCALIZAÇÃO', false);
+      aplicarTextura(pilulaMapa, 'VER MAPA', false);
+
       function alternarSom() {
         video.muted = !video.muted;
-        btnSomTxt.setAttribute('value', video.muted ? 'ATIVAR SOM' : 'SILENCIAR');
-        if (!video.muted) {
+        const semSom = video.muted;
+        aplicarTextura(pilulaSom, semSom ? 'ATIVAR SOM' : 'SILENCIAR', !semSom);
+        if (!semSom) {
           video.play().catch(() => {});
         }
       }
 
-      function abrirMapa() {
-        if (!frameMapa.src) {
+      function alternarMapa(forcarFechar = false) {
+        const vaiAbrir = forcarFechar ? false : painelMapa.style.display !== 'block';
+        if (vaiAbrir && !frameMapa.src) {
           frameMapa.src = frameMapa.dataset.src;
         }
-        painelMapa.style.display = 'block';
+        painelMapa.style.display = vaiAbrir ? 'block' : 'none';
+        aplicarTextura(pilulaMapa, vaiAbrir ? 'FECHAR MAPA' : 'VER MAPA', vaiAbrir);
       }
 
       function abrirRota() {
@@ -212,19 +235,10 @@
         video.pause();
       });
 
-      btnSomBg.addEventListener('click', alternarSom);
-      btnSomTxt.addEventListener('click', alternarSom);
-      fecharMapa.addEventListener('click', () => {
-        painelMapa.style.display = 'none';
-      });
-
-      document.querySelectorAll('.acao-rota').forEach((el) => {
-        el.addEventListener('click', abrirRota);
-      });
-
-      document.querySelectorAll('.acao-mapa').forEach((el) => {
-        el.addEventListener('click', abrirMapa);
-      });
+      pilulaSom.addEventListener('click', alternarSom);
+      pilulaRota.addEventListener('click', abrirRota);
+      pilulaMapa.addEventListener('click', () => alternarMapa(false));
+      fecharMapa.addEventListener('click', () => alternarMapa(true));
     </script>
   </body>
 </html>
