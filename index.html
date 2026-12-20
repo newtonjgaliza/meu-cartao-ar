@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
     <title>Cinéfilo de Anime — Cartão AR</title>
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
@@ -14,13 +15,24 @@
         font-family: system-ui, -apple-system, sans-serif;
       }
 
+      /* Fallback visual de paisagem quando screen.orientation.lock() não é permitido */
+      body.modo-paisagem-fallback {
+        width: 100vh;
+        height: 100vw;
+        transform: rotate(90deg);
+        transform-origin: top left;
+        position: fixed;
+        top: 0;
+        left: 100vw;
+      }
+
       /* Painel compacto (miniatura interativa) na parte inferior */
       #painel-mapa {
         display: none;
         position: fixed;
         left: 12px;
         right: 12px;
-        bottom: 16px;
+        bottom: 68px;
         height: 240px;
         max-width: 680px;
         margin: 0 auto;
@@ -51,6 +63,22 @@
         height: 100%;
         border: 0;
       }
+
+      #btn-rotacionar {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        z-index: 35;
+        padding: 10px 14px;
+        background: #0c140e;
+        color: #00ff88;
+        border: 1.5px solid #00ff88;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      }
     </style>
   </head>
   <body>
@@ -65,6 +93,16 @@
       ></iframe>
     </div>
 
+    <a
+      id="link-rota-oculto"
+      href="https://maps.app.goo.gl/c3A5mRTEEdVF3Gxp6"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="display: none;"
+    ></a>
+
+    <button id="btn-rotacionar" type="button">Rotacionar</button>
+
     <a-scene
       mindar-image="imageTargetSrc: ./cartao.mind;"
       color-space="sRGB"
@@ -72,12 +110,12 @@
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
       cursor="rayOrigin: mouse; fuse: false"
-      raycaster="objects: .clicavel"
+      raycaster="objects: .clicavel; far: 20"
     >
       <a-assets>
         <video
           id="meu-video"
-          src="./dragon-ball.mp4"
+          src="./video.mp4"
           preload="auto"
           loop
           muted
@@ -155,6 +193,7 @@
     <script>
       const URL_MAPS = 'https://maps.app.goo.gl/c3A5mRTEEdVF3Gxp6';
 
+      const scene = document.querySelector('a-scene');
       const alvo = document.querySelector('#alvo-cartao');
       const video = document.querySelector('#meu-video');
       const pilulaSom = document.querySelector('#pilula-som');
@@ -163,6 +202,11 @@
       const painelMapa = document.querySelector('#painel-mapa');
       const frameMapa = document.querySelector('#frame-mapa');
       const fecharMapa = document.querySelector('#fechar-mapa');
+      const linkRotaOculto = document.querySelector('#link-rota-oculto');
+      const btnRotacionar = document.querySelector('#btn-rotacionar');
+
+      let mapaAberto = false;
+      let rotacaoFallbackAtiva = false;
 
       function criarTexturaPilula(texto, ativa = false) {
         const canvas = document.createElement('canvas');
@@ -214,17 +258,45 @@
         }
       }
 
-      function alternarMapa(forcarFechar = false) {
-        const vaiAbrir = forcarFechar ? false : painelMapa.style.display !== 'block';
-        if (vaiAbrir && !frameMapa.src) {
-          frameMapa.src = frameMapa.dataset.src;
+      function abrirRota() {
+        linkRotaOculto.click();
+        const win = window.open(URL_MAPS, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          window.location.href = URL_MAPS;
         }
-        painelMapa.style.display = vaiAbrir ? 'block' : 'none';
-        aplicarTextura(pilulaMapa, vaiAbrir ? 'FECHAR MAPA' : 'VER MAPA', vaiAbrir);
       }
 
-      function abrirRota() {
-        window.open(URL_MAPS, '_blank', 'noopener,noreferrer');
+      function alternarMapa(forcarFechar = false) {
+        mapaAberto = forcarFechar ? false : !mapaAberto;
+        if (mapaAberto && !frameMapa.getAttribute('src')) {
+          frameMapa.setAttribute('src', frameMapa.dataset.src);
+        }
+        painelMapa.style.display = mapaAberto ? 'block' : 'none';
+        aplicarTextura(pilulaMapa, mapaAberto ? 'FECHAR MAPA' : 'VER MAPA', mapaAberto);
+      }
+
+      async function alternarRotacao() {
+        const emPaisagem =
+          screen.orientation?.type?.startsWith('landscape') || rotacaoFallbackAtiva;
+
+        try {
+          if (screen.orientation?.lock) {
+            if (!emPaisagem) {
+              await screen.orientation.lock('landscape');
+              btnRotacionar.textContent = 'Vertical';
+              return;
+            }
+            screen.orientation.unlock?.();
+            btnRotacionar.textContent = 'Rotacionar';
+            return;
+          }
+        } catch (_) {
+          // Fallback visual em navegadores (ex.: iOS Safari) que bloqueiam lock()
+        }
+
+        rotacaoFallbackAtiva = !rotacaoFallbackAtiva;
+        document.body.classList.toggle('modo-paisagem-fallback', rotacaoFallbackAtiva);
+        btnRotacionar.textContent = rotacaoFallbackAtiva ? 'Vertical' : 'Rotacionar';
       }
 
       alvo.addEventListener('targetFound', () => {
@@ -235,10 +307,54 @@
         video.pause();
       });
 
-      pilulaSom.addEventListener('click', alternarSom);
-      pilulaRota.addEventListener('click', abrirRota);
-      pilulaMapa.addEventListener('click', () => alternarMapa(false));
-      fecharMapa.addEventListener('click', () => alternarMapa(true));
-    </script>
-  </body>
-</html>
+      fecharMapa.addEventListener('click', (e) => {
+        e.stopPropagation();
+        alternarMapa(true);
+      });
+
+      btnRotacionar.addEventListener('click', (e) => {
+        e.stopPropagation();
+        alternarRotacao();
+      });
+
+      // Hit-test manual no THREE.Raycaster para funcionar no PC e no celular
+      const raycaster = new THREE.Raycaster();
+      const ponteiro = new THREE.Vector2();
+
+      function configurarToqueCanvas() {
+        const canvas = scene.canvas;
+        if (!canvas) return;
+
+        const alvos = [
+          { el: pilulaSom, acao: alternarSom },
+          { el: pilulaRota, acao: abrirRota },
+          { el: pilulaMapa, acao: () => alternarMapa(false) }
+        ];
+
+        canvas.addEventListener('pointerdown', (event) => {
+          if (!alvo.object3D.visible) return;
+
+          const camera = scene.camera;
+          if (!camera) return;
+
+          const rect = canvas.getBoundingClientRect();
+          ponteiro.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          ponteiro.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(ponteiro, camera);
+
+          const meshes = alvos
+            .map((item) => item.el.getObject3D('mesh'))
+            .filter(Boolean);
+
+          const hits = raycaster.intersectObjects(meshes, true);
+          if (!hits.length) return;
+
+          const hitMesh = hits[0].object;
+          const match = alvos.find((item) => {
+            const m = item.el.getObject3D('mesh');
+            return m && (m === hitMesh || m.children.includes(hitMesh));
+          });
+
+          if (match) {
+            event.stopPropagation
