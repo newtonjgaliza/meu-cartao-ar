@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cartão de Visita AR</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; font-family: sans-serif; }
+      #btn-som {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 20px;
+        background: #111;
+        color: #fff;
+        border: 1px solid #fff;
+        border-radius: 24px;
+        font-size: 14px;
+        z-index: 10;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="btn-som">Ativar som</button>
+
+    <a-scene
+      mindar-image="imageTargetSrc: ./cartao.mind;"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets>
+        <video
+          id="meu-video"
+          src="./video.mp4"
+          preload="auto"
+          response-type="arraybuffer"
+          loop
+          muted
+          playsinline
+          webkit-playsinline
+        ></video>
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <a-entity id="alvo-cartao" mindar-image-target="targetIndex: 0">
+        <!-- Ajuste height de acordo com a proporção do seu vídeo/cartão -->
+        <a-video
+          src="#meu-video"
+          position="0 0 0"
+          width="1"
+          height="0.5625"
+        ></a-video>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const alvo = document.querySelector('#alvo-cartao');
+      const video = document.querySelector('#meu-video');
+      const btnSom = document.querySelector('#btn-som');
+
+      alvo.addEventListener('targetFound', () => {
+        video.play();
+        btnSom.style.display = 'block';
+      });
+
+      alvo.addEventListener('targetLost', () => {
+        video.pause();
+        btnSom.style.display = 'none';
+      });
+
+      btnSom.addEventListener('click', () => {
+        video.muted = !video.muted;
+        btnSom.textContent = video.muted ? 'Ativar som' : 'Silenciar';
+      });
+    </script>
+  </body>
+</html>
