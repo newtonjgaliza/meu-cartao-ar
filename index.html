@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -130,7 +130,7 @@
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <a-entity id="alvo-cartao" mindar-image-target="targetIndex: 0">
-        <!-- CENTRO: Foto JN.jpeg cobrindo o cartão -->
+        <!-- CENTRO: Foto JN.jpeg a cobrir o cartão -->
         <a-plane
           src="#img-jn"
           position="0 0 0.02"
@@ -139,7 +139,7 @@
           material="shader: flat; side: double"
         ></a-plane>
 
-        <!-- ESQUERDA: Vídeo + pílula ATIVAR SOM abaixo dele -->
+        <!-- ESQUERDA: Vídeo + pílula ATIVAR SOM abaixo -->
         <a-entity id="coluna-esquerda" position="-1.15 0 0.03">
           <a-video
             id="plano-video"
@@ -155,7 +155,7 @@
             position="0 -0.32 0.02"
             width="0.56"
             height="0.16"
-            material="shader: flat; transparent: true; alphaTest: 0.1"
+            material="shader: flat; transparent: true; alphaTest: 0.05; color: #ffffff"
           ></a-plane>
         </a-entity>
 
@@ -175,7 +175,7 @@
             position="-0.27 -0.33 0.02"
             width="0.52"
             height="0.16"
-            material="shader: flat; transparent: true; alphaTest: 0.1"
+            material="shader: flat; transparent: true; alphaTest: 0.05; color: #ffffff"
           ></a-plane>
 
           <a-plane
@@ -184,7 +184,7 @@
             position="0.27 -0.33 0.02"
             width="0.46"
             height="0.16"
-            material="shader: flat; transparent: true; alphaTest: 0.1"
+            material="shader: flat; transparent: true; alphaTest: 0.05; color: #ffffff"
           ></a-plane>
         </a-entity>
       </a-entity>
@@ -196,9 +196,9 @@
       const scene = document.querySelector('a-scene');
       const alvo = document.querySelector('#alvo-cartao');
       const video = document.querySelector('#meu-video');
-      const pilulaSom = document.querySelector('#pilula-som');
-      const pilulaRota = document.querySelector('#pilula-rota');
-      const pilulaMapa = document.querySelector('#pilula-mapa');
+      const pilulaSomEl = document.querySelector('#pilula-som');
+      const pilulaRotaEl = document.querySelector('#pilula-rota');
+      const pilulaMapaEl = document.querySelector('#pilula-mapa');
       const painelMapa = document.querySelector('#painel-mapa');
       const frameMapa = document.querySelector('#frame-mapa');
       const fecharMapa = document.querySelector('#fechar-mapa');
@@ -208,51 +208,58 @@
       let mapaAberto = false;
       let rotacaoFallbackAtiva = false;
 
-      function criarTexturaPilula(texto, ativa = false) {
+      function criarControladorPilula(el, textoInicial, ativaInicial = false) {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 148;
         const ctx = canvas.getContext('2d');
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
 
-        const r = canvas.height / 2;
-        ctx.beginPath();
-        ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, r);
-        ctx.fillStyle = ativa ? '#00ff88' : '#0c140e';
-        ctx.fill();
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = '#00ff88';
-        ctx.stroke();
+        function desenhar(texto, ativa) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = ativa ? '#090d0a' : '#00ff88';
-        ctx.font = '700 40px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(texto, canvas.width / 2, canvas.height / 2 + 2);
+          const r = canvas.height / 2;
+          ctx.beginPath();
+          ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, r);
+          ctx.fillStyle = ativa ? '#00ff88' : '#0c140e';
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#00ff88';
+          ctx.stroke();
 
-        return canvas.toDataURL('image/png');
+          ctx.fillStyle = ativa ? '#090d0a' : '#00ff88';
+          ctx.font = '700 40px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(texto, canvas.width / 2, canvas.height / 2 + 2);
+
+          texture.needsUpdate = true;
+
+          const mesh = el.getObject3D('mesh');
+          if (mesh && mesh.material) {
+            mesh.material.map = texture;
+            mesh.material.transparent = true;
+            mesh.material.alphaTest = 0.05;
+            mesh.material.needsUpdate = true;
+          }
+        }
+
+        const init = () => desenhar(textoInicial, ativaInicial);
+        if (el.hasLoaded) init();
+        else el.addEventListener('loaded', init, { once: true });
+
+        return { atualizar: desenhar };
       }
 
-      function aplicarTextura(el, texto, ativa = false) {
-        const aplicar = () => {
-          el.setAttribute('material', {
-            src: criarTexturaPilula(texto, ativa),
-            shader: 'flat',
-            transparent: true,
-            alphaTest: 0.1
-          });
-        };
-        if (el.hasLoaded) aplicar();
-        else el.addEventListener('loaded', aplicar, { once: true });
-      }
-
-      aplicarTextura(pilulaSom, 'ATIVAR SOM', false);
-      aplicarTextura(pilulaRota, 'VER LOCALIZAÇÃO', false);
-      aplicarTextura(pilulaMapa, 'VER MAPA', false);
+      const ctrlSom = criarControladorPilula(pilulaSomEl, 'ATIVAR SOM', false);
+      const ctrlRota = criarControladorPilula(pilulaRotaEl, 'VER LOCALIZAÇÃO', false);
+      const ctrlMapa = criarControladorPilula(pilulaMapaEl, 'VER MAPA', false);
 
       function alternarSom() {
         video.muted = !video.muted;
         const semSom = video.muted;
-        aplicarTextura(pilulaSom, semSom ? 'ATIVAR SOM' : 'SILENCIAR', !semSom);
+        ctrlSom.atualizar(semSom ? 'ATIVAR SOM' : 'SILENCIAR', !semSom);
         if (!semSom) {
           video.play().catch(() => {});
         }
@@ -272,7 +279,7 @@
           frameMapa.setAttribute('src', frameMapa.dataset.src);
         }
         painelMapa.style.display = mapaAberto ? 'block' : 'none';
-        aplicarTextura(pilulaMapa, mapaAberto ? 'FECHAR MAPA' : 'VER MAPA', mapaAberto);
+        ctrlMapa.atualizar(mapaAberto ? 'FECHAR MAPA' : 'VER MAPA', mapaAberto);
       }
 
       async function alternarRotacao() {
@@ -317,7 +324,7 @@
         alternarRotacao();
       });
 
-      // Hit-test manual no THREE.Raycaster para funcionar no PC e no celular
+      // Hit-test manual no THREE.Raycaster para funcionar no PC e no telemóvel
       const raycaster = new THREE.Raycaster();
       const ponteiro = new THREE.Vector2();
 
@@ -326,9 +333,9 @@
         if (!canvas) return;
 
         const alvos = [
-          { el: pilulaSom, acao: alternarSom },
-          { el: pilulaRota, acao: abrirRota },
-          { el: pilulaMapa, acao: () => alternarMapa(false) }
+          { el: pilulaSomEl, acao: alternarSom },
+          { el: pilulaRotaEl, acao: abrirRota },
+          { el: pilulaMapaEl, acao: () => alternarMapa(false) }
         ];
 
         canvas.addEventListener('pointerdown', (event) => {
@@ -357,4 +364,14 @@
           });
 
           if (match) {
-            event.stopPropagation
+            event.stopPropagation();
+            match.acao();
+          }
+        });
+      }
+
+      if (scene.hasLoaded) configurarToqueCanvas();
+      else scene.addEventListener('loaded', configurarToqueCanvas, { once: true });
+    </script>
+  </body>
+</html>
