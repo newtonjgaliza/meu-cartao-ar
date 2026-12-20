@@ -1,30 +1,106 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cartão de Visita AR</title>
+    <title>Cinéfilo de Anime — Cartão AR</title>
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     <style>
-      body { margin: 0; overflow: hidden; font-family: sans-serif; }
-      #btn-som {
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #090d0a;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+
+      .hud {
         position: fixed;
-        bottom: 24px;
+        bottom: 20px;
         left: 50%;
         transform: translateX(-50%);
-        padding: 12px 20px;
-        background: #111;
-        color: #fff;
-        border: 1px solid #fff;
-        border-radius: 24px;
-        font-size: 14px;
-        z-index: 10;
         display: none;
+        gap: 8px;
+        z-index: 25;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: calc(100% - 24px);
+        max-width: 520px;
+      }
+
+      .hud button,
+      .hud a {
+        padding: 10px 16px;
+        background: #0c140e;
+        color: #00ff88;
+        border: 1px solid #00ff88;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      #painel-mapa {
+        display: none;
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 78px;
+        height: 250px;
+        z-index: 30;
+        background: #090d0a;
+        border: 1px solid #00ff88;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      }
+
+      #fechar-mapa {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        padding: 4px 10px;
+        background: #090d0a;
+        color: #00ff88;
+        border: 1px solid #00ff88;
+        border-radius: 6px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #painel-mapa iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
       }
     </style>
   </head>
   <body>
-    <button id="btn-som">Ativar som</button>
+    <div id="painel-mapa">
+      <button id="fechar-mapa" type="button" aria-label="Fechar mapa">X</button>
+      <iframe
+        id="frame-mapa"
+        data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3959.0449436402796!2d-34.8356524!3d-7.1207901!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x7acdd36ba3a434d%3A0x2b68ece168cd9ed3!2sPar%C3%B3quia%20Nossa%20Senhora%20de%20F%C3%A1tima!5e0!3m2!1spt-BR!2sbr!4v1797775710348!5m2!1spt-BR!2sbr"
+        allowfullscreen=""
+        loading="lazy"
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    </div>
+
+    <div id="hud" class="hud">
+      <button id="btn-som" type="button">Ativar som</button>
+      <a
+        id="btn-rota"
+        href="https://maps.app.goo.gl/c3A5mRTEEdVF3Gxp6"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Localização
+      </a>
+      <button id="btn-mapa" type="button">Ver mapa</button>
+    </div>
 
     <a-scene
       mindar-image="imageTargetSrc: ./cartao.mind;"
@@ -32,51 +108,116 @@
       renderer="colorManagement: true, physicallyCorrectLights"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
+      cursor="rayOrigin: mouse; fuse: false"
+      raycaster="objects: .clicavel"
     >
       <a-assets>
         <video
           id="meu-video"
           src="./video.mp4"
           preload="auto"
-          response-type="arraybuffer"
           loop
           muted
           playsinline
           webkit-playsinline
+          crossorigin="anonymous"
         ></video>
+        <img id="foto-local" src="./igreja.webp" crossorigin="anonymous" />
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <a-entity id="alvo-cartao" mindar-image-target="targetIndex: 0">
-        <!-- Ajuste height de acordo com a proporção do seu vídeo/cartão -->
+        <!-- Vídeo à esquerda do cartão (ajuste position/width/height conforme seu teste) -->
         <a-video
+          id="plano-video"
           src="#meu-video"
-          position="0 0 0"
+          position="-1.15 0 0.05"
           width="1"
           height="0.5625"
         ></a-video>
+
+        <!-- Card 3D à direita: foto + texto "LOCALIZACAO" clicável -->
+        <a-entity id="card-local" position="1.15 0 0.05">
+          <a-plane
+            class="clicavel"
+            src="#foto-local"
+            position="0 0.22 0.01"
+            width="0.95"
+            height="0.72"
+            material="shader: flat"
+          ></a-plane>
+          <a-plane
+            class="clicavel"
+            position="0 -0.28 0.02"
+            width="0.95"
+            height="0.24"
+            color="#0c140e"
+            material="shader: flat; opacity: 0.95"
+          ></a-plane>
+          <a-text
+            class="clicavel"
+            value="LOCALIZACAO"
+            align="center"
+            position="0 -0.28 0.04"
+            color="#00ff88"
+            width="2.1"
+          ></a-text>
+        </a-entity>
       </a-entity>
     </a-scene>
 
     <script>
+      const URL_MAPS = 'https://maps.app.goo.gl/c3A5mRTEEdVF3Gxp6';
+
       const alvo = document.querySelector('#alvo-cartao');
       const video = document.querySelector('#meu-video');
+      const hud = document.querySelector('#hud');
       const btnSom = document.querySelector('#btn-som');
+      const btnMapa = document.querySelector('#btn-mapa');
+      const fecharMapa = document.querySelector('#fechar-mapa');
+      const painelMapa = document.querySelector('#painel-mapa');
+      const frameMapa = document.querySelector('#frame-mapa');
+      const alvosLocal = document.querySelectorAll('#card-local .clicavel');
+
+      video.addEventListener('error', () => {
+        console.error('Erro no vídeo:', video.error);
+      });
 
       alvo.addEventListener('targetFound', () => {
-        video.play();
-        btnSom.style.display = 'block';
+        video.play().catch(() => {});
+        hud.style.display = 'flex';
       });
 
       alvo.addEventListener('targetLost', () => {
         video.pause();
-        btnSom.style.display = 'none';
+        hud.style.display = 'none';
       });
 
       btnSom.addEventListener('click', () => {
         video.muted = !video.muted;
         btnSom.textContent = video.muted ? 'Ativar som' : 'Silenciar';
+        if (!video.muted) {
+          video.play().catch(() => {});
+        }
+      });
+
+      function alternarMapa(forcarFechar = false) {
+        const vaiAbrir = forcarFechar ? false : painelMapa.style.display !== 'block';
+        if (vaiAbrir && !frameMapa.src) {
+          frameMapa.src = frameMapa.dataset.src;
+        }
+        painelMapa.style.display = vaiAbrir ? 'block' : 'none';
+        btnMapa.textContent = vaiAbrir ? 'Esconder mapa' : 'Ver mapa';
+      }
+
+      btnMapa.addEventListener('click', () => alternarMapa(false));
+      fecharMapa.addEventListener('click', () => alternarMapa(true));
+
+      alvosLocal.forEach((el) => {
+        el.addEventListener('click', () => {
+          window.open(URL_MAPS, '_blank', 'noopener,noreferrer');
+        });
       });
     </script>
   </body>
